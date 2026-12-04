@@ -258,10 +258,23 @@
   "cat": "entree",
   "status": "todo",
   "time": 0,
-  "tools": [],
-  "ingredients": [],
+  "tools": [
+   "Airfryer"
+  ],
+  "ingredients": [
+   "Ingrédients 🧑🏼‍🍳",
+   "- Maïs",
+   "- Ail en poudre",
+   "- Paprika",
+   "- Sel, poivre",
+   "- Huile d’olive",
+   "- Parmesan",
+   "- Persil",
+   "Cuisson dans l’airfryer 10 minutes à 180 degrés"
+  ],
   "comment": "",
   "rating": 0,
-  "created": 1796424401747
+  "created": 1796424401747,
+  "image": ""
  }
 ]
