@@ -53,6 +53,14 @@ button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var
 .card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px #0000000d,0 10px 28px -16px #1d2a2340;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
 .card:hover{transform:translateY(-3px);box-shadow:0 1px 2px #0000000d,0 18px 36px -16px #1d2a2355}
 .cover{position:relative;height:128px;display:block;color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--c1),var(--c2));overflow:hidden}
+.cover.ph{height:190px;background-size:cover;background-position:center}
+.cover.ph::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,#0000 45%,#0008)}
+.cover.ph svg{display:none}
+.imgbox{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.imgbox img{width:96px;height:72px;object-fit:cover;border-radius:12px;background:var(--chip)}
+.imgbox img[hidden]{display:none}
+.filebtn{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);font-weight:600;cursor:pointer;background:var(--card)}
+.filebtn input{position:absolute;opacity:0;width:1px;height:1px}
 .cover svg{position:absolute;right:14px;bottom:-14px;width:118px;height:118px;opacity:.95}
 .cover .play{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;background:#0000002e;padding:7px 13px 7px 9px;border-radius:99px;font-weight:600;font-size:14px}
 .cover .play i{width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center}
@@ -180,6 +188,11 @@ dialog::backdrop{background:#0d1f16aa}
     <div id="rateBox"><span class="lab">Ma note</span><div class="rate" id="rate"></div></div>
     <div><span class="lab">Ustensiles</span><div class="tl" id="fTools"></div></div>
     <div><label class="lab" for="fIng">Ingrédients à prévoir</label><textarea id="fIng" rows="5" placeholder="Un ingrédient par ligne&#10;200 g de pâtes&#10;1 brique de crème"></textarea></div>
+    <div><span class="lab">Photo de la recette</span><div class="imgbox">
+      <img id="fPrev" alt="Aperçu de la photo" hidden>
+      <label class="filebtn">Choisir une photo<input type="file" id="fImg" accept="image/*"></label>
+      <button type="button" id="fImgDel" hidden>Retirer la photo</button></div>
+      <p class="hint">Une capture de la vidéo ou une photo de ton plat. Elle est réduite automatiquement.</p></div>
     <div><label class="lab" for="fCom">Commentaire</label><textarea id="fCom" rows="3" placeholder="Trop bon, mettre moins de sel… ou : à tester le week-end"></textarea></div>
     <div class="fa"><button type="button" id="cancel">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
   </form>
@@ -237,9 +250,10 @@ function render(){
   if(!r.length){$('#grid').innerHTML=`<div class="empty"><b>Rien trouvé</b>Essaie un autre mot ou enlève un filtre.</div>`;return}
   $('#grid').innerHTML=r.map(x=>{
     const s=source(x.url),ing=x.ingredients||[],c=CATS[x.cat]?x.cat:'plat';
+    const im=imgSrc(x),bg=im?` ph" style="background-image:url('${esc(im)}')`:'';
     const coverIn=`<div class="badges"><span class="b">${esc(CATS[c])}</span>${x.time?`<span class="b">${esc(fmtTime(x.time))}</span>`:''}</div>${ICON[c]}${s?`<span class="play"><i></i>Voir sur ${esc(s)}</span>`:''}`;
     return `<article class="card cat-${c} ${x.status==='done'?'done':''}" data-id="${esc(x.id)}">
-      ${s?`<a class="cover" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="Voir la vidéo : ${esc(x.name)}">${coverIn}</a>`:`<div class="cover">${coverIn}</div>`}
+      ${s?`<a class="cover${bg}" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="Voir la vidéo : ${esc(x.name)}">${coverIn}</a>`:`<div class="cover${bg}">${coverIn}</div>`}
       <div class="body">
         <div class="meta"><span class="st">${x.status==='done'?'Déjà faite':'À tester'}</span>
           ${x.status==='done'&&x.rating?`<span class="stars" aria-label="${x.rating} sur 5">${'★'.repeat(x.rating)}${'☆'.repeat(5-x.rating)}</span>`:''}</div>
@@ -305,25 +319,47 @@ function remove(id){list=list.filter(y=>y.id!==id);render();save()}
 
 function drawRate(){$('#rate').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=rating?'on':''}" aria-label="${n} étoile${n>1?'s':''}">★</button>`).join('');
   $('#rateBox').hidden=$('#fStat').value!=='done'}
+let newImg=null,dropImg=false;const previews={};
+function imgSrc(x){const p=x.image||'';if(!/^images\/[\w.-]+\.jpg$/.test(p))return'';return previews[p]||p}
+function showPrev(src){const i=$('#fPrev');if(src){i.src=src;i.hidden=false}else{i.removeAttribute('src');i.hidden=true}$('#fImgDel').hidden=!src}
+async function shrink(file){
+  const url=URL.createObjectURL(file);
+  try{const img=new Image();img.src=url;await img.decode();
+    const k=Math.min(1,1200/Math.max(img.naturalWidth,img.naturalHeight));
+    const c=document.createElement('canvas');c.width=Math.round(img.naturalWidth*k);c.height=Math.round(img.naturalHeight*k);
+    c.getContext('2d').drawImage(img,0,0,c.width,c.height);return c.toDataURL('image/jpeg',0.8)}
+  finally{URL.revokeObjectURL(url)}
+}
+$('#fImg').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;
+  try{newImg=await shrink(f);dropImg=false;showPrev(newImg)}catch(err){toast('Image illisible : essaie une autre photo')}});
+$('#fImgDel').addEventListener('click',()=>{newImg=null;dropImg=true;$('#fImg').value='';showPrev('')});
 function openForm(x){
   editId=x?x.id:null;$('#fTitle').textContent=x?'Modifier la recette':'Nouvelle recette';
   $('#fUrl').value=x?.url||'';$('#fName').value=x?.name||'';$('#fStat').value=x?.status||'todo';$('#fCat').value=x?.cat||'plat';
   $('#fTime').value=x?.time||'';$('#fIng').value=(x?.ingredients||[]).join('\n');$('#fCom').value=x?.comment||'';
   document.querySelectorAll('#fTools input').forEach(c=>c.checked=(x?.tools||[]).includes(c.value));
-  rating=x?.rating||0;drawRate();$('#dlg').showModal();
+  rating=x?.rating||0;newImg=null;dropImg=false;$('#fImg').value='';showPrev(imgSrc(x||{}));drawRate();$('#dlg').showModal();
 }
 $('#fStat').addEventListener('change',drawRate);
 $('#rate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;rating=rating===n?0:n;drawRate()});
 $('#cancel').addEventListener('click',()=>$('#dlg').close());
-$('#frm').addEventListener('submit',e=>{
+$('#frm').addEventListener('submit',async e=>{
   e.preventDefault();const name=$('#fName').value.trim();if(!name){$('#fName').focus();return}
   const old=list.find(y=>y.id===editId)||{};
   const m=$('#fUrl').value.trim().match(/https?:\/\/\S+/i);
   const x={id:editId||newId(),url:m?m[0].replace(/^http:/i,'https:'):'',name,cat:$('#fCat').value,status:$('#fStat').value,
     time:parseInt($('#fTime').value)||0,tools:[...document.querySelectorAll('#fTools input:checked')].map(c=>c.value),
     ingredients:$('#fIng').value.split('\n').map(s=>s.trim()).filter(Boolean),
-    comment:$('#fCom').value.trim(),rating:$('#fStat').value==='done'?rating:0,created:old.created||Date.now()};
-  $('#dlg').close();put(x);toast(editId?'Recette modifiée':'Recette ajoutée');
+    comment:$('#fCom').value.trim(),rating:$('#fStat').value==='done'?rating:0,created:old.created||Date.now(),image:dropImg?'':(old.image||'')};
+  const img=newImg,wasEdit=!!editId;$('#dlg').close();
+  if(img){
+    if(!token){toast('Seul Stef peut ajouter une photo');return}
+    toast('Envoi de la photo…');const path='images/'+x.id+'-'+Date.now().toString(36)+'.jpg';
+    try{await gh('/contents/'+path,{method:'PUT',body:JSON.stringify({message:'Photo : '+x.name,content:img.split(',')[1],branch:'main'})});
+      x.image=path;previews[path]=img;
+    }catch(err){toast('La photo n\'a pas pu être envoyée, la recette est quand même enregistrée')}
+  }
+  put(x);toast(wasEdit?'Recette modifiée':'Recette ajoutée');
 });
 
 $('#quick').addEventListener('submit',e=>{
