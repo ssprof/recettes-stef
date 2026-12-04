@@ -105,11 +105,14 @@
   "cat": "entree",
   "status": "todo",
   "time": 0,
-  "tools": [],
+  "tools": [
+   "Airfryer"
+  ],
   "ingredients": [],
   "comment": "",
   "rating": 0,
-  "created": 1796390005000
+  "created": 1796390005000,
+  "image": "images/r-verrine-mx931rap.jpg"
  },
  {
   "id": "r-flancourgette",
