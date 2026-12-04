@@ -111,6 +111,14 @@ dialog::backdrop{background:#0d1f16aa}
 .saving{position:fixed;inset:0;background:#0d1f1666;display:grid;place-items:center;z-index:20;color:#fff;font:700 20px Outfit,sans-serif}
 .ro header{padding-bottom:clamp(28px,5vw,48px)}.ro .tools-row{margin-top:22px}
 .store button{min-height:36px;margin-left:8px;font-size:13px;padding:0 12px}
+.avis-list{display:grid;gap:10px;max-height:38vh;overflow:auto;margin:0;padding:0;list-style:none}
+.avis-list li{background:var(--bg);border-radius:14px;padding:10px 14px}
+.avis-list .who{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;font-weight:700}
+.avis-list .who small{font-weight:500;color:var(--soft)}
+.avis-list p{margin:4px 0 0;overflow-wrap:anywhere}
+.avis-none{color:var(--soft);margin:0}
+.chip.av{background:#fff4d6;color:#7a5200}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;opacity:0}
 .store{font-size:13px;color:var(--soft);text-align:center;padding:10px 0 40px}
 @media (prefers-reduced-motion:reduce){.card,.toast{transition:none}}
 @media(max-width:760px){.quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quick input{grid-column:1/-1}}
@@ -206,6 +214,18 @@ dialog::backdrop{background:#0d1f16aa}
   <div class="fa"><button type="button" id="tkCancel">Annuler</button><button type="submit" class="primary">Activer</button></div>
 </form></dialog>
 
+<dialog id="avDlg"><form class="frm" id="avFrm" method="dialog" novalidate>
+  <h2 id="avTitle">Avis</h2>
+  <ul class="avis-list" id="avList"></ul>
+  <h3 style="margin:6px 0 0;font:700 19px Outfit,sans-serif">Donner mon avis</h3>
+  <div><label class="lab" for="avNom">Ton prénom *</label><input id="avNom" maxlength="40" autocomplete="given-name" placeholder="Ex : Mamie, Julie…"></div>
+  <div><span class="lab">Ta note *</span><div class="rate" id="avRate"></div></div>
+  <div><label class="lab" for="avTxt">Ton avis (facultatif)</label><textarea id="avTxt" rows="3" maxlength="600" placeholder="Testée ce week-end, trop bon ! J'ai ajouté un peu de fromage…"></textarea></div>
+  <input class="hp" id="avHp" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <p class="hint" id="avErr" role="status"></p>
+  <div class="fa"><button type="button" id="avClose">Fermer</button><button type="submit" class="primary" id="avSend">Envoyer mon avis</button></div>
+</form></dialog>
+
 <dialog id="del"><form class="frm" method="dialog"><h2>Supprimer cette recette ?</h2><p id="delName" style="margin:0"></p>
   <div class="fa"><button value="no">Garder</button><button value="yes" class="primary">Supprimer</button></div></form></dialog>
 
@@ -256,7 +276,7 @@ function render(){
       ${s?`<a class="cover${bg}" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="Voir la vidéo : ${esc(x.name)}">${coverIn}</a>`:`<div class="cover${bg}">${coverIn}</div>`}
       <div class="body">
         <div class="meta"><span class="st">${x.status==='done'?'Déjà faite':'À tester'}</span>
-          ${x.status==='done'&&x.rating?`<span class="stars" aria-label="${x.rating} sur 5">${'★'.repeat(x.rating)}${'☆'.repeat(5-x.rating)}</span>`:''}</div>
+          ${avChip(x)}${x.status==='done'&&x.rating?`<span class="stars" aria-label="${x.rating} sur 5">${'★'.repeat(x.rating)}${'☆'.repeat(5-x.rating)}</span>`:''}</div>
         <h3>${esc(x.name)}</h3>
         ${(x.tools||[]).length?`<div class="meta">${x.tools.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
         ${x.comment?`<p class="com">${esc(x.comment)}</p>`:''}
@@ -264,7 +284,7 @@ function render(){
         <div class="foot">
           <button type="button" class="go" data-a="toggle">${x.status==='done'?'Remettre à tester':'Je l\'ai faite'}</button>
           ${ing.length?'<button type="button" data-a="copy">Copier la liste</button>':''}
-          <button type="button" data-a="edit">Modifier</button>
+          ${avBtn(x)}<button type="button" data-a="edit">Modifier</button>
           <button type="button" data-a="del">Supprimer</button>
         </div>
       </div></article>`}).join('');
@@ -373,7 +393,7 @@ $('#quick').addEventListener('submit',e=>{
 $('#grid').addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
   const x=list.find(y=>y.id===b.closest('.card').dataset.id);if(!x)return;const a=b.dataset.a;
-  if(a==='edit')openForm(x);
+  if(a==='edit')openForm(x);if(a==='avis')openAvis(x);
   if(a==='toggle'){const n={...x,status:x.status==='done'?'todo':'done'};if(n.status==='done')openForm(n);else put(n)}
   if(a==='copy'){const t=`${x.name}\n`+x.ingredients.map(i=>'- '+i).join('\n');
     try{await navigator.clipboard.writeText(t);toast('Liste de courses copiée')}catch(err){toast('Copie refusée par le navigateur')}}
@@ -398,7 +418,43 @@ $('#seg2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 fetch('recettes.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{list=Array.isArray(d)?d:[];render()})
   .catch(()=>{$('#count').textContent='';$('#grid').innerHTML='<div class="empty"><b>Recettes introuvables</b>Recharge la page dans un instant.</div>'});
-showStore();
+/* ---- avis de la famille (Supabase : lecture + ajout seulement) ---- */
+const SB_URL='',SB_KEY='';
+let avis={},avFor=null,avNote=0;
+async function loadAvis(){
+  if(!SB_URL)return;
+  try{const r=await fetch(SB_URL+'/rest/v1/avis?select=recette,nom,note,texte,cree&order=cree.desc&limit=2000',{headers:{apikey:SB_KEY},cache:'no-store'});
+    if(!r.ok)throw r.status;const a=await r.json();avis={};a.forEach(v=>{(avis[v.recette]=avis[v.recette]||[]).push(v)});render()}catch(e){}
+}
+function avChip(x){const a=avis[x.id]||[];if(!a.length)return'';
+  const m=a.reduce((t,v)=>t+(+v.note||0),0)/a.length;
+  return `<span class="chip av">★ ${esc(m.toFixed(1).replace('.',','))} · ${a.length} avis</span>`}
+function avBtn(x){if(!SB_URL)return'';const n=(avis[x.id]||[]).length;return `<button type="button" data-a="avis">${n?'Avis ('+n+')':'Donner mon avis'}</button>`}
+function drawAvRate(){$('#avRate').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=avNote?'on':''}" aria-label="${n} étoile${n>1?'s':''}">★</button>`).join('')}
+function drawAvList(){const a=avis[avFor.id]||[];
+  $('#avList').innerHTML=a.length?a.map(v=>`<li><div class="who"><span>${esc(v.nom)} <span class="stars">${'★'.repeat(+v.note||0)}${'☆'.repeat(5-(+v.note||0))}</span></span><small>${esc(new Date(v.cree).toLocaleDateString('fr-FR'))}</small></div>${v.texte?`<p>${esc(v.texte)}</p>`:''}</li>`).join(''):'<li class="avis-none">Pas encore d\'avis : sois le premier !</li>'}
+function openAvis(x){avFor=x;avNote=0;$('#avTitle').textContent=x.name;$('#avTxt').value='';$('#avErr').textContent='';$('#avHp').value='';
+  try{$('#avNom').value=localStorage.getItem('recettes-stef-nom')||''}catch(e){}
+  drawAvRate();drawAvList();$('#avDlg').showModal()}
+$('#avRate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;avNote=+b.dataset.n;drawAvRate()});
+$('#avClose').addEventListener('click',()=>$('#avDlg').close());
+$('#avFrm').addEventListener('submit',async e=>{
+  e.preventDefault();const nom=$('#avNom').value.trim(),texte=$('#avTxt').value.trim();
+  if(!nom){$('#avErr').textContent='Écris ton prénom.';$('#avNom').focus();return}
+  if(!avNote){$('#avErr').textContent='Choisis une note de 1 à 5 étoiles.';return}
+  if($('#avHp').value){$('#avDlg').close();return}
+  const btn=$('#avSend');btn.disabled=true;$('#avErr').textContent='Envoi…';
+  try{const r=await fetch(SB_URL+'/rest/v1/avis',{method:'POST',headers:{apikey:SB_KEY,'Content-Type':'application/json',Prefer:'return=minimal'},
+      body:JSON.stringify({recette:avFor.id,nom,note:avNote,texte})});
+    if(!r.ok)throw r.status;
+    try{localStorage.setItem('recettes-stef-nom',nom)}catch(err){}
+    (avis[avFor.id]=avis[avFor.id]||[]).unshift({recette:avFor.id,nom,note:avNote,texte,cree:new Date().toISOString()});
+    $('#avDlg').close();render();toast('Merci pour ton avis !');
+  }catch(err){$('#avErr').textContent='Oups, l\'avis n\'est pas parti. Réessaie dans un instant.'}
+  finally{btn.disabled=false}
+});
+
+showStore();loadAvis();
 {let t=null;try{t=localStorage.getItem(TK)}catch(e){}if(t)tryToken(t)}
 }
 </script>
