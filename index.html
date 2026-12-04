@@ -1,0 +1,330 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-title" content="Recettes Stef">
+<title>Recettes simples et rapides dénichées par Stef</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: gourmand, net, comme une appli de cuisine bien faite
+   IDEA: un carnet de fiches avec une couverture colorée par catégorie
+   PICTURE: la grille de fiches, chaque couverture porte un grand pictogramme (assiette, verrine, gâteau)
+   COLOUR and TYPE: vert basilic profond, mandarine, framboise, sauge ; Outfit + Inter
+   LAYOUT: bandeau vert, ajout rapide en carte blanche à cheval, filtres en pastilles, grille */
+:root{color-scheme:light dark;
+--bg:light-dark(#f7f4ef,#101613);--card:light-dark(#ffffff,#1a231f);--ink:light-dark(#1d2a23,#eef3ef);
+--soft:light-dark(#66736c,#9fb0a6);--line:light-dark(#e7e2d9,#2b3833);--chip:light-dark(#f1ede6,#24302b);
+--head:#17402d;--accent:#ff7a3d;--accentInk:#fff;
+--plat1:#ff7a3d;--plat2:#ffb25a;--ent1:#2f9e64;--ent2:#7fd19b;--des1:#e8457a;--des2:#ff9cb8}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.wrap{max-width:1240px;margin:auto;padding:0 max(5vw,16px)}
+header{background:var(--head);color:#fff;padding:clamp(28px,5vw,56px) 0 86px;position:relative;overflow:hidden}
+header .wrap{display:flex;align-items:center;justify-content:space-between;gap:24px}
+h1{font:800 clamp(34px,6vw,54px)/1.03 Outfit,sans-serif;margin:0;text-wrap:balance;letter-spacing:-1px}
+.sub{margin:10px 0 0;color:#cfe3d6;font-size:17px}
+.stats{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+.stats span{background:#ffffff1a;border:1px solid #ffffff26;border-radius:99px;padding:6px 14px;font-weight:600;font-size:15px;white-space:nowrap}
+.stats b{font:700 18px Outfit,sans-serif;margin-right:4px}
+.deco{width:clamp(120px,20vw,220px);flex:none}
+.quick{position:relative;margin-top:-58px;background:var(--card);border-radius:22px;box-shadow:0 18px 40px -18px #0b2a1c55,0 2px 6px #0000000f;padding:18px;display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.4fr) auto auto;gap:10px;align-items:end}
+.quick h2{grid-column:1/-1;margin:0 0 2px;font:700 19px Outfit,sans-serif}
+.quick h2 small{font:500 14px Inter,sans-serif;color:var(--soft);margin-left:6px}
+input,select,textarea{font:16px Inter,sans-serif;color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:12px;min-height:46px;padding:10px 13px;width:100%}
+textarea{resize:vertical}
+input:focus,select:focus,textarea:focus{border-color:var(--accent);outline:none;box-shadow:0 0 0 3px #ff7a3d33}
+button{font:600 15px Inter,sans-serif;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;white-space:nowrap}
+button:hover{border-color:var(--soft)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.primary{background:var(--accent);border-color:var(--accent);color:var(--accentInk);font-weight:700}
+.primary:hover{background:#f2672a;border-color:#f2672a}
+.tools-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:26px 0 8px}
+.tools-row input[type=search]{flex:1 1 240px;background:var(--card)}
+.tools-row select{width:auto;flex:0 1 auto;background:var(--card)}
+.pills{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}
+.pills button{border-radius:99px;min-height:40px;background:var(--card)}
+.pills button[aria-pressed=true]{background:var(--ink);color:var(--card);border-color:var(--ink)}
+.sep{width:1px;align-self:stretch;background:var(--line);margin:0 4px}
+.count{color:var(--soft);font-weight:500;margin:14px 2px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:20px;padding-bottom:40px}
+.card{background:var(--card);border-radius:20px;overflow:hidden;box-shadow:0 1px 2px #0000000d,0 10px 28px -16px #1d2a2340;display:flex;flex-direction:column;transition:transform .2s,box-shadow .2s}
+.card:hover{transform:translateY(-3px);box-shadow:0 1px 2px #0000000d,0 18px 36px -16px #1d2a2355}
+.cover{position:relative;height:128px;display:block;color:#fff;text-decoration:none;background:linear-gradient(135deg,var(--c1),var(--c2));overflow:hidden}
+.cover svg{position:absolute;right:14px;bottom:-14px;width:118px;height:118px;opacity:.95}
+.cover .play{position:absolute;left:14px;bottom:14px;display:inline-flex;align-items:center;gap:8px;background:#0000002e;padding:7px 13px 7px 9px;border-radius:99px;font-weight:600;font-size:14px}
+.cover .play i{width:24px;height:24px;border-radius:50%;background:#fff;display:grid;place-items:center}
+.cover .play i::after{content:"";border-left:8px solid var(--c1);border-top:5px solid transparent;border-bottom:5px solid transparent;margin-left:2px}
+.cover .badges{position:absolute;left:14px;top:12px;right:14px;display:flex;gap:6px;flex-wrap:wrap}
+.b{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;background:#ffffffe6;color:#1d2a23;white-space:nowrap}
+.cat-plat{--c1:var(--plat1);--c2:var(--plat2)}.cat-entree{--c1:var(--ent1);--c2:var(--ent2)}.cat-dessert{--c1:var(--des1);--c2:var(--des2)}
+.body{padding:16px 18px 14px;display:flex;flex-direction:column;gap:10px;flex:1}
+.card h3{font:700 21px/1.2 Outfit,sans-serif;margin:0;overflow-wrap:anywhere}
+.meta{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{font-size:13px;font-weight:600;padding:4px 10px;border-radius:99px;background:var(--chip);color:var(--soft);white-space:nowrap}
+.st{font-size:13px;font-weight:700;padding:4px 10px;border-radius:99px;white-space:nowrap;background:light-dark(#fff1e8,#3a2418);color:light-dark(#c4501c,#ffb48c)}
+.done .st{background:light-dark(#e3f5ea,#173526);color:light-dark(#1f7a49,#8fe0ae)}
+.stars{color:#f5a623;letter-spacing:1px}
+.com{margin:0;color:var(--soft);font-size:15px;overflow-wrap:anywhere}
+details{border-top:1px solid var(--line);padding-top:8px}
+summary{cursor:pointer;font-weight:600;min-height:30px;font-size:15px}
+ul.ing{list-style:none;padding:0;margin:6px 0 0;display:grid;gap:4px;font-size:15px}
+ul.ing label{display:flex;gap:9px;align-items:flex-start;cursor:pointer}
+ul.ing input{width:19px;height:19px;min-height:0;flex:none;margin-top:2px;accent-color:var(--ent1)}
+ul.ing input:checked+span{text-decoration:line-through;opacity:.5}
+.foot{display:flex;gap:4px;margin-top:auto;padding-top:8px;border-top:1px solid var(--line);flex-wrap:wrap}
+.foot button{min-height:40px;padding:0 10px;font-size:14px;border-color:transparent;background:transparent;color:var(--soft)}
+.foot button:hover{background:var(--chip);color:var(--ink)}
+.foot .go{color:var(--accent);font-weight:700}
+.empty{grid-column:1/-1;text-align:center;padding:48px 16px;color:var(--soft);background:var(--card);border-radius:20px;border:1.5px dashed var(--line)}
+.empty b{display:block;font:700 22px Outfit,sans-serif;color:var(--ink);margin-bottom:4px}
+.warn{background:#fff4d6;color:#5b4300;border-radius:14px;padding:12px 16px;margin:16px 0 0;font-weight:500}
+.warn a{color:inherit;font-weight:700;overflow-wrap:anywhere}
+dialog{border:0;border-radius:24px;padding:0;background:var(--card);color:var(--ink);width:min(600px,94vw);max-height:92vh;box-shadow:0 30px 80px #0006}
+dialog::backdrop{background:#0d1f16aa}
+.frm{padding:24px;display:grid;gap:14px}
+.frm h2{font:700 26px Outfit,sans-serif;margin:0}
+.lab{font-weight:600;display:block;margin-bottom:5px;font-size:15px}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+.tl{display:flex;flex-wrap:wrap;gap:8px}
+.tl label{display:inline-flex;align-items:center;gap:7px;border:1.5px solid var(--line);border-radius:99px;padding:6px 13px;cursor:pointer;font-weight:500;font-size:15px;min-height:40px}
+.tl input{width:17px;height:17px;min-height:0;accent-color:var(--accent)}
+.tl label:has(input:checked){border-color:var(--accent);background:#ff7a3d1a}
+.rate button{border:0;background:none;font-size:30px;min-height:44px;padding:0 3px;color:var(--line)}
+.rate button.on{color:#f5a623}
+.fa{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap}
+.hint{font-size:13px;color:var(--soft);margin:4px 0 0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,160%);background:var(--ink);color:var(--card);padding:12px 20px;border-radius:14px;font-weight:600;transition:transform .25s;z-index:9;max-width:92vw}
+.toast.show{transform:translate(-50%,0)}
+.pick{outline:4px solid var(--accent);outline-offset:4px}
+.ro .quick,.ro #addBtn,.ro .foot [data-a=toggle],.ro .foot [data-a=edit],.ro .foot [data-a=del]{display:none}
+.saving{position:fixed;inset:0;background:#0d1f1666;display:grid;place-items:center;z-index:20;color:#fff;font:700 20px Outfit,sans-serif}
+.store{font-size:13px;color:var(--soft);text-align:center;padding:10px 0 40px}
+@media (prefers-reduced-motion:reduce){.card,.toast{transition:none}}
+@media(max-width:760px){.quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quick input{grid-column:1/-1}}
+@media(max-width:600px){.deco{display:none}.row2{grid-template-columns:minmax(0,1fr)}.sep{display:none}.tools-row select{flex:1 1 45%}}
+</style>
+</head>
+<body class="ro">
+<header>
+  <div class="wrap">
+    <div>
+      <h1>Recettes simples et rapides dénichées par Stef</h1>
+      <p class="sub">Toutes les vidéos de recettes repérées, rangées au même endroit.</p>
+      <div class="stats"><span><b id="sAll">0</b>recettes</span><span><b id="sTodo">0</b>à tester</span><span><b id="sDone">0</b>déjà faites</span></div>
+    </div>
+    <svg class="deco" viewBox="0 0 220 200" aria-hidden="true">
+      <ellipse cx="110" cy="182" rx="84" ry="9" fill="#0003"/>
+      <path d="M22 104h176a88 70 0 0 1-176 0z" fill="#ff7a3d"/>
+      <path d="M30 136h160a88 70 0 0 1-160 0z" fill="#ffb25a" opacity=".6"/>
+      <rect x="14" y="96" width="192" height="14" rx="7" fill="#fff"/>
+      <circle cx="74" cy="80" r="22" fill="#e8457a"/><path d="M68 60q6-8 12 0" stroke="#7fd19b" stroke-width="5" fill="none" stroke-linecap="round"/>
+      <ellipse cx="128" cy="82" rx="28" ry="18" fill="#7fd19b"/><path d="M104 82h48" stroke="#2f9e64" stroke-width="3"/>
+      <circle cx="166" cy="86" r="14" fill="#ffd166"/>
+      <g stroke="#ffffffaa" stroke-width="4" fill="none" stroke-linecap="round"><path d="M90 46c-6-7 6-12 0-20"/><path d="M118 40c-6-7 6-12 0-20"/><path d="M146 46c-6-7 6-12 0-20"/></g>
+    </svg>
+  </div>
+</header>
+
+<main class="wrap">
+  <form class="quick" id="quick" novalidate>
+    <h2>Ajouter une vidéo<small>colle le lien, c'est tout</small></h2>
+    <input id="qUrl" inputmode="url" autocomplete="off" placeholder="Lien de la vidéo (et le nom si tu veux)" aria-label="Lien de la vidéo">
+    <input id="qName" autocomplete="off" placeholder="Nom de la recette" aria-label="Nom de la recette">
+    <select id="qCat" aria-label="Catégorie"><option value="plat">Plat</option><option value="entree">Entrée / Apéro</option><option value="dessert">Dessert</option></select>
+    <button type="submit" class="primary">Ajouter</button>
+  </form>
+  
+  <div class="tools-row">
+    <input type="search" id="q" placeholder="Chercher une recette, un ingrédient…" aria-label="Chercher">
+    <select id="tool" aria-label="Ustensile"><option value="">Tous les ustensiles</option></select>
+    <select id="sort" aria-label="Trier">
+      <option value="new">Plus récentes</option><option value="fast">Plus rapides</option><option value="az">De A à Z</option><option value="rate">Mieux notées</option>
+    </select>
+    <button type="button" id="randBtn">On mange quoi ?</button>
+    <button type="button" id="addBtn">Fiche complète</button>
+  </div>
+  <div class="pills">
+    <span id="seg2" style="display:contents">
+      <button type="button" data-v="" aria-pressed="true">Tout</button>
+      <button type="button" data-v="entree" aria-pressed="false">Entrées / Apéro</button>
+      <button type="button" data-v="plat" aria-pressed="false">Plats</button>
+      <button type="button" data-v="dessert" aria-pressed="false">Desserts</button>
+    </span>
+    <span class="sep"></span>
+    <span id="seg" style="display:contents">
+      <button type="button" data-v="all" aria-pressed="true">Toutes</button>
+      <button type="button" data-v="todo" aria-pressed="false">À tester</button>
+      <button type="button" data-v="done" aria-pressed="false">Déjà faites</button>
+    </span>
+  </div>
+  <p class="count" id="count">Chargement des recettes…</p>
+  <div class="grid" id="grid"></div>
+  <p class="store" id="store"></p>
+</main>
+
+<dialog id="dlg">
+  <form class="frm" id="frm" method="dialog">
+    <h2 id="fTitle">Nouvelle recette</h2>
+    <div><label class="lab" for="fUrl">Lien de la vidéo</label><input id="fUrl" inputmode="url" placeholder="https://www.facebook.com/reel/…"><p class="hint">Facebook, TikTok, Instagram, YouTube… n'importe quel lien.</p></div>
+    <div><label class="lab" for="fName">Titre de la recette *</label><input id="fName" required placeholder="Ex : Gratin de pâtes express"></div>
+    <div class="row2">
+      <div><label class="lab" for="fCat">Catégorie</label><select id="fCat"><option value="plat">Plat</option><option value="entree">Entrée / Apéro</option><option value="dessert">Dessert</option></select></div>
+      <div><label class="lab" for="fStat">Statut</label><select id="fStat"><option value="todo">Pas encore faite</option><option value="done">Déjà faite</option></select></div>
+    </div>
+    <div><label class="lab" for="fTime">Temps total (minutes)</label><input id="fTime" type="number" min="0" step="5" placeholder="30" inputmode="numeric"></div>
+    <div id="rateBox"><span class="lab">Ma note</span><div class="rate" id="rate"></div></div>
+    <div><span class="lab">Ustensiles</span><div class="tl" id="fTools"></div></div>
+    <div><label class="lab" for="fIng">Ingrédients à prévoir</label><textarea id="fIng" rows="5" placeholder="Un ingrédient par ligne&#10;200 g de pâtes&#10;1 brique de crème"></textarea></div>
+    <div><label class="lab" for="fCom">Commentaire</label><textarea id="fCom" rows="3" placeholder="Trop bon, mettre moins de sel… ou : à tester le week-end"></textarea></div>
+    <div class="fa"><button type="button" id="cancel">Annuler</button><button type="submit" class="primary">Enregistrer</button></div>
+  </form>
+</dialog>
+
+<dialog id="del"><form class="frm" method="dialog"><h2>Supprimer cette recette ?</h2><p id="delName" style="margin:0"></p>
+  <div class="fa"><button value="no">Garder</button><button value="yes" class="primary">Supprimer</button></div></form></dialog>
+
+<div class="toast" id="toast" role="status"></div>
+
+<script>
+{
+const TOOLS=["Four","Airfryer","Poêle","Casserole","Cocotte / Cookeo","Micro-ondes","Mixeur","Robot / Thermomix","Plancha / BBQ","Sans cuisson"];
+const CATS={plat:'Plat',entree:'Entrée / Apéro',dessert:'Dessert'};
+const ICON={
+ plat:'<svg viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="52" r="40" fill="#fff" opacity=".28"/><circle cx="50" cy="52" r="28" fill="#fff" opacity=".55"/><path d="M14 18v22a6 6 0 0 0 12 0V18M20 18v80M86 18c-8 6-10 18-10 30h10v50" stroke="#fff" stroke-width="5" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
+ entree:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M28 14h44l-6 60a10 10 0 0 1-10 9H44a10 10 0 0 1-10-9z" fill="#fff" opacity=".35"/><path d="M31 40h38l-3 34a10 10 0 0 1-10 9H44a10 10 0 0 1-10-9z" fill="#fff" opacity=".75"/><path d="M33 56h34" stroke="#fff" stroke-width="4" opacity=".9"/><circle cx="58" cy="30" r="7" fill="#fff"/><path d="M60 24l8-10" stroke="#fff" stroke-width="4" stroke-linecap="round"/></svg>',
+ dessert:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 58L80 32v40H12z" fill="#fff" opacity=".55"/><path d="M12 58L80 32v12L12 70z" fill="#fff"/><path d="M12 70h68v8H12z" fill="#fff" opacity=".8"/><circle cx="70" cy="22" r="9" fill="#fff"/><path d="M70 13q4-8 10-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'};
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let list=[],filt='all',cat='',editId=null,rating=0,art=null,busy=false;
+
+const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
+
+TOOLS.forEach(t=>$('#tool').insertAdjacentHTML('beforeend',`<option>${esc(t)}</option>`));
+$('#fTools').innerHTML=TOOLS.map((t,i)=>`<label><input type="checkbox" value="${esc(t)}" id="t${i}">${esc(t)}</label>`).join('');
+
+function source(u){
+  if(!/^https:\/\//i.test(u||''))return null;const h=u.toLowerCase();
+  if(h.includes('tiktok'))return'TikTok';if(h.includes('instagram'))return'Instagram';
+  if(h.includes('youtu'))return'YouTube';if(h.includes('facebook')||h.includes('fb.watch'))return'Facebook';
+  if(h.includes('pinterest')||h.includes('pin.it'))return'Pinterest';return'la vidéo';
+}
+const fmtTime=m=>!m?'':m<60?`${m} min`:`${Math.floor(m/60)} h${m%60?String(m%60).padStart(2,'0'):''}`;
+
+function render(){
+  const q=$('#q').value.trim().toLowerCase(),tool=$('#tool').value,sort=$('#sort').value;
+  let r=list.filter(x=>(filt==='all'||x.status===filt)&&(!cat||(x.cat||'plat')===cat)&&(!tool||(x.tools||[]).includes(tool))&&
+    (!q||[x.name,x.comment,(x.ingredients||[]).join(' ')].join(' ').toLowerCase().includes(q)));
+  const by={new:(a,b)=>(b.created||0)-(a.created||0),fast:(a,b)=>(a.time||999)-(b.time||999),
+    az:(a,b)=>String(a.name).localeCompare(b.name,'fr'),rate:(a,b)=>(b.rating||0)-(a.rating||0)};
+  r.sort(by[sort]);
+  const done=list.filter(x=>x.status==='done').length;
+  $('#sAll').textContent=list.length;$('#sDone').textContent=done;$('#sTodo').textContent=list.length-done;
+  $('#count').textContent=list.length?`${r.length} recette${r.length>1?'s':''} affichée${r.length>1?'s':''}`:'';
+  if(!list.length){$('#grid').innerHTML=`<div class="empty"><b>Aucune recette pour l'instant</b>Colle le lien d'une vidéo dans « Ajouter une vidéo » juste au-dessus.</div>`;return}
+  if(!r.length){$('#grid').innerHTML=`<div class="empty"><b>Rien trouvé</b>Essaie un autre mot ou enlève un filtre.</div>`;return}
+  $('#grid').innerHTML=r.map(x=>{
+    const s=source(x.url),ing=x.ingredients||[],c=CATS[x.cat]?x.cat:'plat';
+    const coverIn=`<div class="badges"><span class="b">${esc(CATS[c])}</span>${x.time?`<span class="b">${esc(fmtTime(x.time))}</span>`:''}</div>${ICON[c]}${s?`<span class="play"><i></i>Voir sur ${esc(s)}</span>`:''}`;
+    return `<article class="card cat-${c} ${x.status==='done'?'done':''}" data-id="${esc(x.id)}">
+      ${s?`<a class="cover" href="${esc(x.url)}" target="_blank" rel="noopener" aria-label="Voir la vidéo : ${esc(x.name)}">${coverIn}</a>`:`<div class="cover">${coverIn}</div>`}
+      <div class="body">
+        <div class="meta"><span class="st">${x.status==='done'?'Déjà faite':'À tester'}</span>
+          ${x.status==='done'&&x.rating?`<span class="stars" aria-label="${x.rating} sur 5">${'★'.repeat(x.rating)}${'☆'.repeat(5-x.rating)}</span>`:''}</div>
+        <h3>${esc(x.name)}</h3>
+        ${(x.tools||[]).length?`<div class="meta">${x.tools.map(t=>`<span class="chip">${esc(t)}</span>`).join('')}</div>`:''}
+        ${x.comment?`<p class="com">${esc(x.comment)}</p>`:''}
+        ${ing.length?`<details><summary>Ingrédients (${ing.length})</summary><ul class="ing">${ing.map(i=>`<li><label><input type="checkbox"><span>${esc(i)}</span></label></li>`).join('')}</ul></details>`:''}
+        <div class="foot">
+          <button type="button" class="go" data-a="toggle">${x.status==='done'?'Remettre à tester':'Je l\'ai faite'}</button>
+          ${ing.length?'<button type="button" data-a="copy">Copier la liste</button>':''}
+          <button type="button" data-a="edit">Modifier</button>
+          <button type="button" data-a="del">Supprimer</button>
+        </div>
+      </div></article>`}).join('');
+}
+
+function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
+
+async function save(){
+  if(!art){toast('Seul Stef peut modifier ce carnet');return}
+  if(busy)return;busy=true;
+  const ov=document.createElement('div');ov.className='saving';ov.textContent='Enregistrement…';document.body.append(ov);
+  try{
+    const src=await fetch('index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('fetch');return r.text()});
+    const json=JSON.stringify(list).replace(/</g,'\u003c');
+    const re=/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/;
+    if(!re.test(src))throw new Error('template');
+    await art.publish(src.replace(re,(m,x,y)=>x+json+y));
+  }catch(e){ov.remove();busy=false;
+    toast(e&&e.code==='conflict'?'Modifié ailleurs en même temps : la page se recharge':'Oups, pas pu enregistrer : réessaie')}
+}
+function put(x){const i=list.findIndex(y=>y.id===x.id);if(i>=0)list[i]=x;else list.push(x);render();save()}
+function remove(id){list=list.filter(y=>y.id!==id);render();save()}
+
+function drawRate(){$('#rate').innerHTML=[1,2,3,4,5].map(n=>`<button type="button" data-n="${n}" class="${n<=rating?'on':''}" aria-label="${n} étoile${n>1?'s':''}">★</button>`).join('');
+  $('#rateBox').hidden=$('#fStat').value!=='done'}
+function openForm(x){
+  editId=x?x.id:null;$('#fTitle').textContent=x?'Modifier la recette':'Nouvelle recette';
+  $('#fUrl').value=x?.url||'';$('#fName').value=x?.name||'';$('#fStat').value=x?.status||'todo';$('#fCat').value=x?.cat||'plat';
+  $('#fTime').value=x?.time||'';$('#fIng').value=(x?.ingredients||[]).join('\n');$('#fCom').value=x?.comment||'';
+  document.querySelectorAll('#fTools input').forEach(c=>c.checked=(x?.tools||[]).includes(c.value));
+  rating=x?.rating||0;drawRate();$('#dlg').showModal();
+}
+$('#fStat').addEventListener('change',drawRate);
+$('#rate').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const n=+b.dataset.n;rating=rating===n?0:n;drawRate()});
+$('#cancel').addEventListener('click',()=>$('#dlg').close());
+$('#frm').addEventListener('submit',e=>{
+  e.preventDefault();const name=$('#fName').value.trim();if(!name){$('#fName').focus();return}
+  const old=list.find(y=>y.id===editId)||{};
+  const m=$('#fUrl').value.trim().match(/https?:\/\/\S+/i);
+  const x={id:editId||newId(),url:m?m[0].replace(/^http:/i,'https:'):'',name,cat:$('#fCat').value,status:$('#fStat').value,
+    time:parseInt($('#fTime').value)||0,tools:[...document.querySelectorAll('#fTools input:checked')].map(c=>c.value),
+    ingredients:$('#fIng').value.split('\n').map(s=>s.trim()).filter(Boolean),
+    comment:$('#fCom').value.trim(),rating:$('#fStat').value==='done'?rating:0,created:old.created||Date.now()};
+  $('#dlg').close();put(x);toast(editId?'Recette modifiée':'Recette ajoutée');
+});
+
+$('#quick').addEventListener('submit',e=>{
+  e.preventDefault();const raw=$('#qUrl').value.trim();const m=raw.match(/https?:\/\/\S+/i);
+  if(!raw&&!$('#qName').value.trim()){$('#qUrl').focus();toast('Colle un lien ou écris un nom');return}
+  const url=m?m[0].replace(/^http:/i,'https:'):'';const name=$('#qName').value.trim()||raw.replace(m?m[0]:'','').trim()||'Recette à nommer';
+  put({id:newId(),url,name,cat:$('#qCat').value,status:'todo',time:0,tools:[],ingredients:[],comment:'',rating:0,created:Date.now()});
+  $('#qUrl').value='';$('#qName').value='';toast('Ajoutée ! Complète-la plus tard avec « Modifier »');
+});
+
+$('#grid').addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  const x=list.find(y=>y.id===b.closest('.card').dataset.id);if(!x)return;const a=b.dataset.a;
+  if(a==='edit')openForm(x);
+  if(a==='toggle'){const n={...x,status:x.status==='done'?'todo':'done'};if(n.status==='done')openForm(n);else put(n)}
+  if(a==='copy'){const t=`${x.name}\n`+x.ingredients.map(i=>'- '+i).join('\n');
+    try{await navigator.clipboard.writeText(t);toast('Liste de courses copiée')}catch(err){toast('Copie refusée par le navigateur')}}
+  if(a==='del'){$('#delName').textContent=x.name;const d=$('#del');d.returnValue='';d.showModal();
+    d.addEventListener('close',()=>{if(d.returnValue==='yes'){remove(x.id);toast('Recette supprimée')}},{once:true})}
+});
+
+$('#addBtn').addEventListener('click',()=>openForm(null));
+function setPills(id,v){document.querySelectorAll(id+' button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===v))}
+$('#randBtn').addEventListener('click',()=>{
+  const pool=list.filter(x=>x.status==='todo');const src=pool.length?pool:list;
+  if(!src.length){toast('Ajoute d\'abord des recettes !');return}
+  const x=src[Math.floor(Math.random()*src.length)];
+  filt='all';cat='';setPills('#seg','all');setPills('#seg2','');$('#q').value='';$('#tool').value='';render();
+  const c=document.querySelector(`.card[data-id="${CSS.escape(x.id)}"]`);
+  if(c){c.scrollIntoView({behavior:'smooth',block:'center'});c.classList.add('pick');setTimeout(()=>c.classList.remove('pick'),2600)}
+  toast('Ce soir : '+x.name);
+});
+$('#seg').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;filt=b.dataset.v;setPills('#seg',filt);render()});
+$('#seg2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;cat=b.dataset.v;setPills('#seg2',cat);render()});
+['#q','#tool','#sort'].forEach(s=>$(s).addEventListener('input',render));
+
+fetch('recettes.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{list=Array.isArray(d)?d:[];render()})
+  .catch(()=>{$('#count').textContent='';$('#grid').innerHTML='<div class="empty"><b>Recettes introuvables</b>Recharge la page dans un instant.</div>'});
+$('#store').textContent='Carnet de Stef : envoie-lui tes trouvailles pour les ajouter !';
+}
+</script>
+</body>
+</html>
