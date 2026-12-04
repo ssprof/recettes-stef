@@ -102,6 +102,7 @@ dialog::backdrop{background:#0d1f16aa}
 .ro .quick,.ro #addBtn,.ro .foot [data-a=toggle],.ro .foot [data-a=edit],.ro .foot [data-a=del]{display:none}
 .saving{position:fixed;inset:0;background:#0d1f1666;display:grid;place-items:center;z-index:20;color:#fff;font:700 20px Outfit,sans-serif}
 .ro header{padding-bottom:clamp(28px,5vw,48px)}.ro .tools-row{margin-top:22px}
+.store button{min-height:36px;margin-left:8px;font-size:13px;padding:0 12px}
 .store{font-size:13px;color:var(--soft);text-align:center;padding:10px 0 40px}
 @media (prefers-reduced-motion:reduce){.card,.toast{transition:none}}
 @media(max-width:760px){.quick{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.quick input{grid-column:1/-1}}
@@ -184,6 +185,14 @@ dialog::backdrop{background:#0d1f16aa}
   </form>
 </dialog>
 
+<dialog id="tkDlg"><form class="frm" id="tkFrm" method="dialog">
+  <h2>Mode Stef</h2>
+  <p style="margin:0">Colle ta clé GitHub pour pouvoir ajouter et modifier les recettes sur cet appareil. Sans cette clé, le carnet reste en lecture seule.</p>
+  <div><label class="lab" for="tkIn">Clé GitHub</label><input id="tkIn" type="password" autocomplete="off" spellcheck="false" placeholder="github_pat_…"></div>
+  <p class="hint" id="tkErr" role="status"></p>
+  <div class="fa"><button type="button" id="tkCancel">Annuler</button><button type="submit" class="primary">Activer</button></div>
+</form></dialog>
+
 <dialog id="del"><form class="frm" method="dialog"><h2>Supprimer cette recette ?</h2><p id="delName" style="margin:0"></p>
   <div class="fa"><button value="no">Garder</button><button value="yes" class="primary">Supprimer</button></div></form></dialog>
 
@@ -199,7 +208,7 @@ const ICON={
  dessert:'<svg viewBox="0 0 100 100" aria-hidden="true"><path d="M12 58L80 32v40H12z" fill="#fff" opacity=".55"/><path d="M12 58L80 32v12L12 70z" fill="#fff"/><path d="M12 70h68v8H12z" fill="#fff" opacity=".8"/><circle cx="70" cy="22" r="9" fill="#fff"/><path d="M70 13q4-8 10-8" stroke="#fff" stroke-width="3" fill="none" stroke-linecap="round"/></svg>'};
 const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let list=[],filt='all',cat='',editId=null,rating=0,art=null,busy=false;
+let list=[],filt='all',cat='',editId=null,rating=0;
 
 const newId=()=>'r'+Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 
@@ -249,19 +258,48 @@ function render(){
 
 function toast(t){const e=$('#toast');e.textContent=t;e.classList.add('show');clearTimeout(e._t);e._t=setTimeout(()=>e.classList.remove('show'),2600)}
 
-async function save(){
-  if(!art){toast('Seul Stef peut modifier ce carnet');return}
-  if(busy)return;busy=true;
-  const ov=document.createElement('div');ov.className='saving';ov.textContent='Enregistrement…';document.body.append(ov);
-  try{
-    const src=await fetch('index.html',{cache:'no-store'}).then(r=>{if(!r.ok)throw new Error('fetch');return r.text()});
-    const json=JSON.stringify(list).replace(/</g,'\u003c');
-    const re=/(<script type="application\/json" id="data">)[\s\S]*?(<\/script>)/;
-    if(!re.test(src))throw new Error('template');
-    await art.publish(src.replace(re,(m,x,y)=>x+json+y));
-  }catch(e){ov.remove();busy=false;
-    toast(e&&e.code==='conflict'?'Modifié ailleurs en même temps : la page se recharge':'Oups, pas pu enregistrer : réessaie')}
+/* ---- mode Stef : enregistrement dans le dépôt GitHub ---- */
+const REPO='ssprof/recettes-stef',API='https://api.github.com/repos/'+REPO,TK='recettes-stef-cle';
+let token=null,sha=null,chain=Promise.resolve();
+const b64e=str=>{const u=new TextEncoder().encode(str);let s='';for(let i=0;i<u.length;i+=8192)s+=String.fromCharCode(...u.subarray(i,i+8192));return btoa(s)};
+const b64d=b=>new TextDecoder().decode(Uint8Array.from(atob(b.replace(/\s/g,'')),c=>c.charCodeAt(0)));
+async function gh(path,opt={}){
+  const r=await fetch(API+path,{cache:'no-store',...opt,headers:{Authorization:'Bearer '+token,Accept:'application/vnd.github+json',...(opt.body?{'Content-Type':'application/json'}:{})}});
+  if(!r.ok)throw r.status;return r.json();
 }
+async function loadFresh(){const j=await gh('/contents/recettes.json?ref=main&t='+Date.now());sha=j.sha;list=JSON.parse(b64d(j.content));render()}
+function save(){
+  if(!token){toast('Seul Stef peut modifier ce carnet');return}
+  const snapshot=JSON.stringify(list,null,1);
+  chain=chain.then(async()=>{
+    try{const j=await gh('/contents/recettes.json',{method:'PUT',body:JSON.stringify({message:'Mise à jour des recettes',content:b64e(snapshot+'\n'),sha,branch:'main'})});
+      sha=j.content.sha;toast('Enregistré ! Visible par tous d\'ici une minute');
+    }catch(e){
+      if(e===401){toast('Clé GitHub refusée ou expirée : réactive le mode Stef');exitEdit()}
+      else if(e===409||e===422){toast('Modifié ailleurs en même temps : je recharge la liste');await loadFresh().catch(()=>{})}
+      else toast('Oups, pas pu enregistrer : vérifie ta connexion')}
+  });
+}
+function enterEdit(){document.body.classList.remove('ro');
+  $('#store').innerHTML='Mode Stef activé : tu peux ajouter et modifier. <button type="button" id="outBtn">Quitter le mode Stef</button>'}
+function exitEdit(){token=null;try{localStorage.removeItem(TK)}catch(e){}document.body.classList.add('ro');showStore()}
+function showStore(){$('#store').innerHTML='Carnet de Stef, en lecture seule. <button type="button" id="inBtn">Mode Stef</button>'}
+async function tryToken(t){
+  token=t;
+  try{const r=await gh('');if(!r.permissions||!r.permissions.push)throw 403;await loadFresh();enterEdit();return true}
+  catch(e){token=null;return false}
+}
+$('#store').addEventListener('click',e=>{
+  if(e.target.id==='inBtn'){$('#tkIn').value='';$('#tkErr').textContent='';$('#tkDlg').showModal()}
+  if(e.target.id==='outBtn'){exitEdit();toast('Mode Stef désactivé sur cet appareil')}
+});
+$('#tkCancel').addEventListener('click',()=>$('#tkDlg').close());
+$('#tkFrm').addEventListener('submit',async e=>{
+  e.preventDefault();const t=$('#tkIn').value.trim();if(!t)return;
+  $('#tkErr').textContent='Vérification…';
+  if(await tryToken(t)){try{localStorage.setItem(TK,t)}catch(err){}$('#tkDlg').close();toast('Bienvenue chef ! Mode Stef activé')}
+  else $('#tkErr').textContent='Cette clé ne permet pas de modifier le carnet. Vérifie-la et réessaie.';
+});
 function put(x){const i=list.findIndex(y=>y.id===x.id);if(i>=0)list[i]=x;else list.push(x);render();save()}
 function remove(id){list=list.filter(y=>y.id!==id);render();save()}
 
@@ -324,7 +362,8 @@ $('#seg2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 
 fetch('recettes.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{list=Array.isArray(d)?d:[];render()})
   .catch(()=>{$('#count').textContent='';$('#grid').innerHTML='<div class="empty"><b>Recettes introuvables</b>Recharge la page dans un instant.</div>'});
-$('#store').textContent='Carnet de Stef : envoie-lui tes trouvailles pour les ajouter !';
+showStore();
+{let t=null;try{t=localStorage.getItem(TK)}catch(e){}if(t)tryToken(t)}
 }
 </script>
 </body>
