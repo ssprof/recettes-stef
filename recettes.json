@@ -36,11 +36,14 @@
   "cat": "entree",
   "status": "todo",
   "time": 0,
-  "tools": [],
+  "tools": [
+   "Casserole"
+  ],
   "ingredients": [],
   "comment": "",
   "rating": 0,
-  "created": 1796390000000
+  "created": 1796390000000,
+  "image": "images/r-foiegras-mx95p1ok.jpg"
  },
  {
   "id": "r-tartepomme",
