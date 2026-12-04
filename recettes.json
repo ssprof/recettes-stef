@@ -284,10 +284,26 @@
   "cat": "plat",
   "status": "todo",
   "time": 0,
-  "tools": [],
-  "ingredients": [],
+  "tools": [
+   "Sans cuisson"
+  ],
+  "ingredients": [
+   "Ingrédients🧑🏽‍🍳",
+   "- Pois chiche",
+   "- Chorizo",
+   "- Concombre",
+   "- tomate cerise",
+   "- fêta",
+   "- persil",
+   "La sauce✨",
+   "- Huile d’olive",
+   "- Vinaigre balsamique",
+   "- Miel",
+   "- Sel, poivre"
+  ],
   "comment": "",
   "rating": 0,
-  "created": 1796424592291
+  "created": 1796424592291,
+  "image": ""
  }
 ]
