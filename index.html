@@ -419,7 +419,7 @@ $('#seg2').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 fetch('recettes.json',{cache:'no-store'}).then(r=>r.json()).then(d=>{list=Array.isArray(d)?d:[];render()})
   .catch(()=>{$('#count').textContent='';$('#grid').innerHTML='<div class="empty"><b>Recettes introuvables</b>Recharge la page dans un instant.</div>'});
 /* ---- avis de la famille (Supabase : lecture + ajout seulement) ---- */
-const SB_URL='',SB_KEY='';
+const SB_URL='https://tkceyyihnqwvopcuybrv.supabase.co',SB_KEY='sb_publishable_OBi2adFCVM5EVbegZROEgg_ThhWwLpJ';
 let avis={},avFor=null,avNote=0;
 async function loadAvis(){
   if(!SB_URL)return;
