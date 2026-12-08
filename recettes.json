@@ -314,9 +314,25 @@
   "status": "todo",
   "time": 0,
   "tools": [],
-  "ingredients": [],
+  "ingredients": [
+   "Ingrédients ✨",
+   "- Haut de cuisse de poulet",
+   "- Citron ( zeste et jus )",
+   "- Ail en poudre",
+   "- Paprika",
+   "- Sel, poivre",
+   "- Huile d’olive",
+   "Sauce à napper 🧑🏼‍🍳",
+   "- Beurre",
+   "- Citron ( zeste et jus )",
+   "- Miel",
+   "- Poivre",
+   "- Un peu d’eau",
+   "Cuisson dans l’airfryer : 20 minutes à 190 degrés en retournant à mi cuisson."
+  ],
   "comment": "",
   "rating": 0,
-  "created": 1796760372111
+  "created": 1796760372111,
+  "image": ""
  }
 ]
