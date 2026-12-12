@@ -342,10 +342,13 @@
   "cat": "plat",
   "status": "todo",
   "time": 0,
-  "tools": [],
+  "tools": [
+   "Airfryer"
+  ],
   "ingredients": [],
   "comment": "",
   "rating": 0,
-  "created": 1797074836647
+  "created": 1797074836647,
+  "image": "images/rmxkbyieft76w-mxkbzcpt.jpg"
  }
 ]
